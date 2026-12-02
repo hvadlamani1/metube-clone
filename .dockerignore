@@ -3,3 +3,4 @@ node_modules
 .context
 .local-*.json
 history.json
+.vercel

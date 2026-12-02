@@ -19,7 +19,16 @@ const HEADERS = {
 
 
 // ---------- Persistence: Firestore on Cloud Run, local files otherwise ----------
+const ON_VERCEL = !!process.env.VERCEL;
 const ON_CLOUD = !!process.env.K_SERVICE;
+// Vercel has no disk or Firestore: use an Upstash Redis database (Vercel Marketplace sets these env vars).
+const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+const redis = async (...cmd) => {
+  const r = await fetch(REDIS_URL, { method: 'POST', headers: { Authorization: `Bearer ${REDIS_TOKEN}` }, body: JSON.stringify(cmd) });
+  if (!r.ok) throw new Error('redis ' + r.status);
+  return (await r.json()).result;
+};
 const metaGet = async (p) => (await fetch('http://metadata.google.internal/computeMetadata/v1/' + p, { headers: { 'Metadata-Flavor': 'Google' }, signal: AbortSignal.timeout(5000) })).text();
 let fsCtx = null;
 async function fsAuth() {
@@ -32,6 +41,7 @@ async function fsAuth() {
 }
 const store = {
   async get(name) {
+    if (REDIS_URL) return redis('GET', 'metube:' + name);
     if (!ON_CLOUD) { try { return fs.readFileSync(path.join(__dirname, `.local-${name}.json`), 'utf8'); } catch { return null; } }
     const { base, token } = await fsAuth();
     const r = await fetch(`${base}/${name}`, { headers: { Authorization: `Bearer ${token}` } });
@@ -40,6 +50,7 @@ const store = {
     return (await r.json()).fields?.data?.stringValue ?? null;
   },
   async set(name, str) {
+    if (REDIS_URL) return void (await redis('SET', 'metube:' + name, str));
     if (!ON_CLOUD) return fs.writeFileSync(path.join(__dirname, `.local-${name}.json`), str);
     const { base, token } = await fsAuth();
     const r = await fetch(`${base}/${name}?updateMask.fieldPaths=data`, {
@@ -211,6 +222,7 @@ function scheduleDaily() {
 const PIN = process.env.METUBE_PIN || '';
 const SECRET = process.env.SESSION_SECRET || '';
 const REFRESH_KEY = process.env.REFRESH_KEY || '';
+const CRON_SECRET = process.env.CRON_SECRET || ''; // Vercel Cron sends this as 'Authorization: Bearer ...'
 const AUTH_ON = !!PIN;
 const sign = (s) => crypto.createHmac('sha256', SECRET).update(s).digest('base64url');
 const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -283,8 +295,10 @@ const server = http.createServer(async (req, res) => {
     if (p === '/healthz') return json(res, 200, { ok: true });
 
     // scheduler / manual refresh
-    if (p === '/api/refresh' && req.method === 'POST') {
-      const keyOk = REFRESH_KEY && safeEq(req.headers['x-refresh-key'] || '', REFRESH_KEY);
+    if (p === '/api/refresh' && (req.method === 'POST' || req.method === 'GET')) {
+      const keyOk = (REFRESH_KEY && safeEq(req.headers['x-refresh-key'] || '', REFRESH_KEY))
+        || (CRON_SECRET && safeEq(req.headers.authorization || '', `Bearer ${CRON_SECRET}`));
+      if (req.method === 'GET' && !keyOk) return json(res, 401, { error: 'auth' });
       if (!keyOk) {
         if (!isAuthed(req)) return json(res, 401, { error: 'auth' });
         if (Date.now() - lastManualRefresh < 60000) return json(res, 429, { error: 'too soon' });
@@ -342,11 +356,13 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', async () => {
+if (!ON_VERCEL) server.listen(PORT, '0.0.0.0', async () => {
   console.log('\nMeTube is running' + (AUTH_ON ? ' (password protected)' : '') + ':');
   console.log(`  Mac:    http://localhost:${PORT}`);
-  if (!ON_CLOUD) for (const addrs of Object.values(os.networkInterfaces()))
+  if (!ON_CLOUD && !ON_VERCEL) for (const addrs of Object.values(os.networkInterfaces()))
     for (const a of addrs) if (a.family === 'IPv4' && !a.internal) console.log(`  iPhone: http://${a.address}:${PORT}   (same Wi-Fi)`);
   console.log('');
-  if (!ON_CLOUD) { await ready; if (stale()) refresh(); scheduleDaily(); }  // on Cloud Run, Cloud Scheduler triggers refreshes
+  if (!ON_CLOUD && !REDIS_URL) { await ready; if (stale()) refresh(); scheduleDaily(); }  // on Cloud Run, Cloud Scheduler triggers refreshes
 });
+
+export default (req, res) => server.emit('request', req, res);  // entry point for Vercel (api/index.js)
