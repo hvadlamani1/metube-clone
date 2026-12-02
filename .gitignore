@@ -1,0 +1,5 @@
+node_modules
+.local-*.json
+history.json
+.context
+.DS_Store

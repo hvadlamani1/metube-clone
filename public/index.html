@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MeTube</title>
+  <meta name="theme-color" content="#0f0f0f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MeTube">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header id="top">
+    <a class="logo" style="flex:1" href="#/" aria-label="MeTube home">
+      <svg viewBox="0 0 28 20" width="28" height="20"><rect width="28" height="20" rx="5" fill="#f03"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>
+      <span>MeTube</span>
+    </a>
+        <button id="refresh" aria-label="Refresh" title="Refresh feeds">↻</button>
+  </header>
+  <main id="app"></main>
+  <nav id="tabs">
+    <a href="#/" data-tab="home"><i>⌂</i>Home</a>
+    <a href="#/search" data-tab="search"><i>⌕</i>Search</a>
+    <a href="#/books" data-tab="books"><i>▤</i>Books</a>
+    <a href="#/library" data-tab="library"><i>◷</i>Library</a>
+  </nav>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
