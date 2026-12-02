@@ -1,0 +1,12 @@
+{
+  "name": "metube",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal ad-light YouTube-style PWA with a book library",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "icons": "node scripts/make-icons.js"
+  },
+  "engines": { "node": ">=20" }
+}

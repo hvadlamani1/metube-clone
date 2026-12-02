@@ -1,0 +1,9 @@
+{
+  "refreshHourLocal": 12,
+  "channels": [
+    { "name": "Example Channel", "query": "Example Channel name to search for" }
+  ],
+  "mustWatch": [
+    { "title": "Exact or approximate title of a video you want pinned", "group": "Content to consume" }
+  ]
+}

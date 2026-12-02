@@ -1,0 +1,7 @@
+{
+  "tiers": { "S": "Start here", "A": "Read next", "B": "Great, but slower or more niche", "C": "Skip for now" },
+  "order": ["Example Book Title"],
+  "books": [
+    { "title": "Example Book Title", "author": "Author Name", "tier": "S", "recommended": false, "note": "Why you want to read it." }
+  ]
+}

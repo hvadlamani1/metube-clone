@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/index.js": { "maxDuration": 60, "includeFiles": "{public/**,config.json,books.json}" }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
+  "crons": [{ "path": "/api/refresh", "schedule": "0 17 * * *" }]
+}
